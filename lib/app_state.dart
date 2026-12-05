@@ -33,10 +33,14 @@ class ApplicationState extends ChangeNotifier {
   Attending get attending => _attending;
 
   set attending(Attending attending) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
     final userDoc = FirebaseFirestore.instance
         .collection('attendees')
-        .doc(FirebaseAuth.instance.currentUser!.uid);
-
+        .doc(user.uid);
+    // it should be noted that the set attending method is used to update the user's attendance status in the Firestore database
+    // if the user is attending, the method sets the 'attending' field to true, otherwise it sets it to false, but doesn't crash
     if (attending == Attending.yes) {
       userDoc.set(<String, dynamic>{'attending': true});
     } else {
@@ -71,11 +75,14 @@ class ApplicationState extends ChangeNotifier {
             .listen((snapshot) {
               _guestBookMessages = [];
               for (final document in snapshot.docs) {
+                final savedColor = document.data()['color'];
                 _guestBookMessages.add(
                   GuestBookMessage(
                     name: document.data()['name'] as String,
                     message: document.data()['text'] as String,
-                    color: document.data()['color'] as MaterialAccentColor,
+                    color: savedColor is int ? Color(savedColor) : Colors.black,
+                    // convert the saved color value to a Color object, only if it's an int,
+                    //otherwise default to black color
                   ),
                 );
               }
@@ -107,7 +114,11 @@ class ApplicationState extends ChangeNotifier {
     });
   }
 
-  Future<DocumentReference> addMessageToGuestBook(String message) {
+  Future<DocumentReference> addMessageToGuestBook(
+    String message, {
+    Color color = Colors.black,
+    // added a color parameter to the addMessageToGuestBook method, with a default value of black
+  }) {
     if (!_loggedIn) {
       throw Exception('Must be logged in');
     }
@@ -118,6 +129,8 @@ class ApplicationState extends ChangeNotifier {
         'timestamp': DateTime.now().millisecondsSinceEpoch,
         'name': FirebaseAuth.instance.currentUser!.displayName,
         'userId': FirebaseAuth.instance.currentUser!.uid,
+        'color': color.toARGB32(),
+        // the color can be converted to the argb32 format and stored in the Firestore database as an integer value
       },
     );
   }
