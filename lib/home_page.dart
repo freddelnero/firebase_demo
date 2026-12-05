@@ -59,8 +59,7 @@ class HomePage extends StatelessWidget {
                   ),
                   const Header('Discussion'),
                   GuestBook(
-                    addMessage: (message) =>
-                        appState.addMessageToGuestBook(message),
+                    addMessage: appState.addMessageToGuestBook,
                     messages: appState.guestBookMessages,
                   ),
                 ],
